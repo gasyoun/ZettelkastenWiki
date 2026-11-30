@@ -1,4 +1,4 @@
-_Created: 03-07-2026 · Last updated: 05-09-2026_
+_Created: 03-07-2026 · Last updated: 30-11-2026_
 
 # Changelog
 
@@ -17,7 +17,9 @@ existing consumers never change behavior on upgrade:
 | 0.1.0 | Initial extraction of the ORS-FAQ generator | 1 |
 
 ## [Unreleased]
+<!-- entries land in changelog_queue/ -- appended via tools/changelog_queue_consume.py, consumed by cut_release.py at release-cut (H3355); direct bullets here are hook-blocked -->
 
+## [0.6.2] - 2026-11-30
 ### Added
 
 - Added a root `AGENTS.md` agent-entrypoint stub (H4634): names itself the agent entrypoint, links [CLAUDE.md](CLAUDE.md), points at the [Uprava org standard](https://github.com/gasyoun/Uprava/blob/main/AGENTS.md).
