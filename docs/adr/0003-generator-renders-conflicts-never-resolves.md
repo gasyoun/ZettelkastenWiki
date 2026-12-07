@@ -2,7 +2,8 @@
 
 _Created: 07-12-2026 · Last updated: 07-12-2026_
 
-**Status: proposed (agent draft, 07-12-2026 — awaiting owner verdict).**
+**Status: accepted (MG, 07-12-2026 — implemented by wave C; the enforcement
+clause is `testing.assert_conflicts_have_two_sides`).**
 
 ## Context
 
@@ -28,9 +29,13 @@ The generator never resolves a conflict.
 - No code path in the package chooses between two marked sides — not "newest
   wins", not "first wins", not "most sources wins". A renderer change that
   hides, merges or arbitrates a marked conflict is a regression, not a feature.
-- `assert_conflicts_have_two_sides` (wave C) enforces the shape: a `CONFLICT:`
-  mark must name two sources, each dated. A one-sided "conflict" is a claim
-  wearing the costume, and it fails the build.
+- `assert_conflicts_have_two_sides` enforces the shape: a `CONFLICT:` mark must
+  be two-sided, each side dated. A one-sided "conflict" is a claim wearing the
+  costume, and it fails the build. It applies to groups declared
+  `GroupSpec(sourced=True)` — a site that does not opt in is unchanged — and it
+  is a shape check only: it compares no sides and picks no winner, which is the
+  same stance this ADR states, expressed as code rather than as good
+  intentions.
 
 ## Consequences
 
