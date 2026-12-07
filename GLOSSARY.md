@@ -79,19 +79,26 @@ the link disappears, so does the entry.
 link resolution so an old term still finds the note.
 **Not:** a redirect. Aliases do not create URLs.
 
-### catalog line (proposed)
-**Means:** one line per note in a generated index page — `[[slug]] — one
-sentence on what the note covers` — grouped by group, built from the catalog.
+### catalog line
+**Means:** one line per note in a generated index — title, then the note's
+`description` — rendered by `home_style="catalog"` and grouped by group.
 **Not:** the status home (`status_home`), which buckets by workflow state, and
 not the nav, which lists groups rather than notes.
-**Status:** proposed, [ADR-0001](docs/adr/0001-description-is-not-seo-description.md).
+**Canonical in:** `site.py:_home_sections`.
 
-### description (proposed)
+### description
 **Means:** an optional frontmatter field saying what a note covers **and when to
-read it** — written for a reader deciding whether to open the file.
+read it** — written for a reader deciding whether to open the file. Rendered in
+the catalog line and nowhere else.
 **Not:** `seo_description`. That one is capped at 160 characters, must be unique
 site-wide and exists for a search result. See [ADR-0001](docs/adr/0001-description-is-not-seo-description.md).
-**Status:** proposed, not yet read by the loader.
+
+### provenance block
+**Means:** the Sources / Verified / Supersedes section rendered below a note's
+body from `sources`, `verified` and `supersedes` frontmatter (ADR-0002). Absent
+fields mean the block is absent — there is no flag.
+**Not:** a citation written in prose. Prose is readable; the block is the
+machine-checkable record.
 
 ---
 
