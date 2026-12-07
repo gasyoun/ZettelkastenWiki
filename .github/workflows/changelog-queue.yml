@@ -1,0 +1,44 @@
+name: Changelog queue
+
+# The queue convention (changelog_queue/_README.md): entries land as one file
+# per entry, never as a bullet appended under `## [Unreleased]`. Two branches
+# appending to the same anchor line is the merge conflict this replaces.
+#
+# Deliberately a separate workflow from changelog-lint.yml: that one is
+# deployed from github-spine/changelog_guard and must not be forked per repo.
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  fragments-well-formed:
+    name: Queue — fragments are well-formed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python scripts/changelog_queue_gate.py --queue
+
+  no-direct-unreleased-bullets:
+    name: Queue — no direct [Unreleased] entries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The gate compares two blobs; a depth-1 checkout has no base.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      # pull_request → the PR base sha; push → the tip before the push (all
+      # zeros on a new branch, which the gate reports as "no base" and skips).
+      - run: python scripts/changelog_queue_gate.py --base "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

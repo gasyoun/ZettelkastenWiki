@@ -17,7 +17,7 @@ existing consumers never change behavior on upgrade:
 | 0.1.0 | Initial extraction of the ORS-FAQ generator | 1 |
 
 ## [Unreleased]
-<!-- entries land in changelog_queue/ -- appended via tools/changelog_queue_consume.py, consumed by cut_release.py at release-cut (H3355); direct bullets here are hook-blocked -->
+<!-- entries land in changelog_queue/ -- one file per entry via tools/changelog_queue.py, flushed by --consume at release-cut; direct bullets here are blocked by CI (changelog_queue/_README.md) -->
 
 ### Fixed
 
