@@ -5,6 +5,7 @@ Ported from Uprava (H3355/H4466) with the release-cut plumbing removed; these
 tests pin the behaviour that removal must not have changed.
 """
 
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -209,3 +210,90 @@ def test_queue_mode_rejects_a_heading_fragment(tmp_path, capsys):
 def test_queue_mode_accepts_the_real_queue():
     """This repo's own changelog_queue/ must always pass its own gate."""
     assert gate.main(["--repo", str(ROOT), "--queue"]) == 0
+
+
+# --- the flush exemption --------------------------------------------------
+#
+# `--consume` writes fragment lines into the zone by definition, so the gate
+# must excuse exactly those. Getting this wrong in either direction is fatal:
+# too strict and the release ritual cannot be committed, too loose and deleting
+# a fragment launders a hand-written bullet.
+
+
+def _git(repo, *args):
+    return subprocess.run(
+        ["git", *args], cwd=repo, capture_output=True, text=True, encoding="utf-8", check=True
+    )
+
+
+def _git_repo(tmp_path, changelog=BASE):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
+    (repo / cq.QUEUE_DIR).mkdir()
+    _git(repo, "init", "-q")
+    _git(repo, "add", "-A")
+    _git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base")
+    return repo
+
+
+def _commit(repo, msg="wip"):
+    _git(repo, "add", "-A")
+    _git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", msg)
+
+
+def test_split_flushed_matches_multiset_not_membership():
+    """Two fragments may hold the same text; a third copy is still a violation."""
+    count, leftover = gate.split_flushed(["- a", "- a", "- a"], ["- a", "- a"])
+    assert count == 2
+    assert leftover == ["- a"]
+
+
+def test_a_flush_commit_passes_the_gate(tmp_path, capsys):
+    repo = _git_repo(tmp_path)
+    cq.append_fragment(repo, "- **flushed: entry.** Body.", slug="x", now=datetime(2026, 12, 7, tzinfo=MSK))
+    _commit(repo, "add fragment")
+
+    cq.consume(repo)
+    _commit(repo, "consume")
+
+    assert gate.main(["--repo", str(repo), "--base", "HEAD~1"]) == 0
+    assert "flush allowed" in capsys.readouterr().out
+
+
+def test_deleting_a_fragment_does_not_launder_a_hand_written_bullet(tmp_path, capsys):
+    repo = _git_repo(tmp_path)
+    cq.append_fragment(repo, "- **flushed: entry.** Body.", slug="x", now=datetime(2026, 12, 7, tzinfo=MSK))
+    _commit(repo, "add fragment")
+
+    cq.consume(repo)
+    text = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    (repo / "CHANGELOG.md").write_text(
+        cq.insert_into_unreleased(text, ["- **sneaky: hand-written.** Nope."]),
+        encoding="utf-8",
+    )
+    _commit(repo, "consume plus a direct bullet")
+
+    assert gate.main(["--repo", str(repo), "--base", "HEAD~1"]) == 1
+    err = capsys.readouterr().err
+    assert "sneaky" in err
+    assert "flushed: entry" not in err, "the legitimate flush must not be reported"
+
+
+def test_a_fragment_edited_before_deletion_is_not_exempt(tmp_path):
+    """The exemption reads the base blob, so emptying the fragment first fails."""
+    repo = _git_repo(tmp_path)
+    frag = cq.append_fragment(
+        repo, "- **original: text.** Body.", slug="x", now=datetime(2026, 12, 7, tzinfo=MSK)
+    )
+    _commit(repo, "add fragment")
+
+    frag.write_text("- **rewritten: text.** Body.\n", encoding="utf-8")
+    text = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    (repo / "CHANGELOG.md").write_text(
+        cq.insert_into_unreleased(text, ["- **rewritten: text.** Body."]), encoding="utf-8"
+    )
+    frag.unlink()
+    _commit(repo, "rewrite then delete")
+
+    assert gate.main(["--repo", str(repo), "--base", "HEAD~1"]) == 1

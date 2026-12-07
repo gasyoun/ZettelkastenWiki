@@ -48,7 +48,20 @@ others.
 
 ## Enforcement
 
-`.github/workflows/changelog-queue.yml` runs both checks on every pull request:
+Two places, the same two commands.
+
+**Locally, before the commit exists** — once per clone:
+
+```bash
+pip install pre-commit && pre-commit install
+```
+
+`.pre-commit-config.yaml` wires both checks as `repo: local` hooks, so a
+violation is reported by the commit that introduces it rather than by CI
+minutes later. They are the only hooks that run on every commit whatever the
+file list: a changelog entry is not a filename.
+
+**In CI**, on every pull request, `.github/workflows/changelog-queue.yml` runs
 
 ```bash
 python scripts/changelog_queue_gate.py --queue              # fragments are well-formed
@@ -57,3 +70,13 @@ python scripts/changelog_queue_gate.py --base origin/main   # no direct [Unrelea
 
 The second check is comparative: only lines **added** to the `[Unreleased]`
 zone are flagged, so a branch written before this convention still lands.
+
+### Flushing is exempt
+
+`--consume` writes fragment lines into that zone by definition, so the gate
+excuses them — but only them, and only when the fragment is deleted in the same
+commit. The match is against the fragment's **base** blob, so editing a
+fragment and then deleting it does not widen the exemption, and deleting a
+fragment never launders a hand-written bullet. Without this the release ritual
+would be blocked by the gate that exists to protect it (found by adding the
+pre-commit hook, 07-12-2026).
