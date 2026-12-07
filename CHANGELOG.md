@@ -19,6 +19,14 @@ existing consumers never change behavior on upgrade:
 ## [Unreleased]
 <!-- entries land in changelog_queue/ -- appended via tools/changelog_queue_consume.py, consumed by cut_release.py at release-cut (H3355); direct bullets here are hook-blocked -->
 
+### Fixed
+
+- Package metadata now reports **0.6.2**: `pyproject.toml` and `__version__` still said `0.6.1` after the v0.6.2 cut, so a build from that tag labelled itself as its predecessor. `tests/test_version_consistency.py` now fails when the two declarations disagree.
+
+### Changed
+
+- ADR-0001 and ADR-0002 are **accepted** (07-12-2026): wave B (#25) implements both, so the drafts now describe shipped behaviour. ADR-0003 stays proposed — nothing implements the conflict stance yet.
+
 ## [0.6.2] - 2026-11-30
 ### Added
 
