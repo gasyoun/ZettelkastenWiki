@@ -42,6 +42,7 @@ PyPI distribution).
   blocks that. One file per entry:
   `python tools/changelog_queue.py --append "- **scope: what shipped.** Why."`
   (`--consume` flushes the queue at release-cut; see `changelog_queue/_README.md`).
+  `pre-commit install` once per clone runs the same two gates before the commit.
 - Release: bump `pyproject.toml` + `zettelkastenwiki/__init__.__version__`,
   update `CHANGELOG.md`, tag `vX.Y.Z` (annotated) — the release workflow
   publishes via PyPI Trusted Publishing.

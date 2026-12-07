@@ -3,8 +3,8 @@
 
 Ported from Uprava `scripts/changelog_unreleased_gate.py` and
 `scripts/changelog_queue_shape_gate.py` (H3355 / H4466), reduced to the modes
-this repo needs: CI runs both on every pull request, and there is no
-pre-commit installation here to hang them off.
+this repo needs: CI runs both on every pull request, and the same two commands
+are wired as `repo: local` hooks in `.pre-commit-config.yaml`.
 
     python scripts/changelog_queue_gate.py --base origin/main   # no direct bullets
     python scripts/changelog_queue_gate.py --queue              # fragments are well-formed
@@ -14,6 +14,13 @@ of `CHANGELOG.md` must also exist in the base revision. Only newly added lines
 are flagged, so a branch written before this convention still pushes. Blank
 lines and `<!-- -->` comments are free; a `# Title` line is a document title,
 not an entry surface.
+
+The one exception is a **flush**: a commit that deletes a fragment may add the
+lines that fragment contained, because `--consume` writes them into the zone by
+definition. The exemption is per line, not per commit — the added lines must
+match the deleted fragments' content exactly, so deleting a fragment cannot
+launder a hand-written bullet. Without it the release ritual would be blocked
+by the gate that protects it.
 
 **Rule 2 — fragment shape.** Every `changelog_queue/*.md` file must be bullets
 and two-space continuations, nothing else. A heading or byline in a fragment
@@ -121,6 +128,47 @@ def added_lines(base_text: str, head_text: str) -> "list[str]":
     return added
 
 
+def deleted_fragment_lines(base: str, cwd: "str | None" = None) -> "list[str]":
+    """Content lines of the fragments this change deletes — the flush source.
+
+    Read from the *base* blobs, so a fragment cannot be emptied first and then
+    deleted to widen the exemption. Notes (`_`-prefixed) are never entries and
+    contribute nothing.
+    """
+    r = _run(["git", "diff", "--name-only", "--diff-filter=D", base, "--", QUEUE_DIR], cwd)
+    if r.returncode != 0:
+        return []
+    lines: "list[str]" = []
+    for path in r.stdout.splitlines():
+        path = path.strip()
+        if not path.endswith(".md") or Path(path).name.startswith("_"):
+            continue
+        blob = _run(["git", "show", f"{base}:{path}"], cwd)
+        if blob.returncode == 0:
+            lines.extend(_content_lines(blob.stdout))
+    return lines
+
+
+def split_flushed(added: "list[str]", available: "list[str]") -> "tuple[int, list[str]]":
+    """Split added lines into (how many a flush accounts for, the rest).
+
+    Multiset matching, so two identical bullets in two fragments are both
+    excused while a third hand-written copy of the same text is not.
+    """
+    pool: "dict[str, int]" = {}
+    for ln in available:
+        pool[ln] = pool.get(ln, 0) + 1
+    count = 0
+    leftover: "list[str]" = []
+    for ln in added:
+        if pool.get(ln, 0):
+            pool[ln] -= 1
+            count += 1
+        else:
+            leftover.append(ln)
+    return count, leftover
+
+
 def check_queue(repo: Path) -> int:
     sys.path.insert(0, str(repo / "tools"))
     try:
@@ -176,6 +224,14 @@ def main(argv: "list[str] | None" = None) -> int:
 
     added = added_lines(base, head)
     if added:
+        flushed, leftover = split_flushed(added, deleted_fragment_lines(args.base, cwd=str(repo)))
+        if not leftover:
+            print(
+                f"CHANGELOG.md: {flushed} line(s) came from consumed fragments "
+                "— flush allowed"
+            )
+            return 0
+        added = leftover
         print(
             "Direct [Unreleased] entries are blocked — the queue exists so two "
             "branches never edit the same line.\n",
@@ -186,7 +242,9 @@ def main(argv: "list[str] | None" = None) -> int:
         print(
             "\nMove each one into its own fragment:\n"
             '  python tools/changelog_queue.py --append "- **scope: what shipped.** Why."\n'
-            f"and drop the bullet from {CHANGELOG}. See {QUEUE_DIR}/_README.md.",
+            f"and drop the bullet from {CHANGELOG}. See {QUEUE_DIR}/_README.md.\n"
+            "Only a line copied verbatim from a fragment deleted in the same "
+            "commit is exempt — that is what `--consume` does.",
             file=sys.stderr,
         )
         return 1

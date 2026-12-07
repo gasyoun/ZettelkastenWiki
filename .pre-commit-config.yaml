@@ -14,4 +14,33 @@ repos:
     rev: v0.4.10
     hooks:
       - id: ruff
-        args: [--select=E9,F63,F7,F8]
+        # Quoted on purpose: an unquoted flow sequence splits on the commas, so
+        # ruff receives `F63 F7 F8` as three filenames and dies with E902 before
+        # it ever lints. That is how this hook stood until 07-12-2026.
+        args: ["--select=E9,F63,F7,F8"]
+
+  # The changelog-queue gates, same two checks CI runs, so the violation shows
+  # up before the push instead of after it.
+  #
+  # `language: system` because both run this repo's own `tools/changelog_queue.py`
+  # through `sys.path`, and pinning an isolated env would only add a build step
+  # that can fail. `pass_filenames: false` because neither takes a filename:
+  # `--queue` reads the whole directory, `--base HEAD` compares two blobs.
+  #
+  # `--base HEAD` is the commit-time analogue of CI's PR base: pre-commit stashes
+  # unstaged changes before running, so the working tree CHANGELOG.md is the
+  # staged one and the diff is exactly "what this commit adds".
+  - repo: local
+    hooks:
+      - id: changelog-queue-shape
+        name: changelog queue — fragments are well-formed
+        entry: python scripts/changelog_queue_gate.py --queue
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: changelog-no-direct-unreleased
+        name: changelog — no direct [Unreleased] entries
+        entry: python scripts/changelog_queue_gate.py --base HEAD
+        language: system
+        pass_filenames: false
+        always_run: true
