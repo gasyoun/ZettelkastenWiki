@@ -33,7 +33,7 @@ Every field is optional; the third column is what happens when it is absent.
 | `aliases` | list of strings | no aliases; the note is found by title and slug only |
 | `section` | string | the note is not grouped into a section on its home page |
 | `source_type`, `teacher`, `track` | string | empty; used by consumer-specific home layouts |
-| `indexable` | bool, default `true` | the page is indexable |
+| `indexable` | bool, default `true` | the page is indexable — and a reader opening the built site cannot see it at all |
 | `legacy_source` | string | no legacy path recorded |
 | `last_updated` | `YYYY-MM-DD` | the last git commit date for that file, when `git_recency` is on |
 | `status` | string, first word wins | the group name is used as the bucket key |
@@ -120,5 +120,21 @@ needs a reader. What remains authoring discipline:
 
 The one thing that *is* enforced: none of these failures can happen silently in
 a `sourced` group. Each leaves a build error naming the note and the line.
+
+## What a reader of the built site can see
+
+`zettelkastenwiki.read.open_site(out)` opens `search.json`, so the index — not
+the Markdown — decides what a reader can find:
+
+| What the site was built with | What a reader can answer |
+|---|---|
+| default (`full_text_search=False`) | a question about a title, an alias, or a note's **opening line** (the `excerpt` is body text either way) |
+| `full_text_search=True` | anything in the note body, up to `body_search_chars` per note |
+| a note with `indexable: false` | nothing — it is absent from the index, and therefore invisible to a reader, though its page still exists |
+
+A miss is reported with a verdict, not as absence: `not_covered` means the body
+is indexed and nothing matched; `no_body_text` means the index holds titles and
+excerpts only, so the honest answer is "cannot tell from the site", and a
+grounded reader should say that rather than "the wiki does not cover X".
 
 _Dr. Mārcis Gasūns_

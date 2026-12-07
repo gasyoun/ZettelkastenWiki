@@ -164,6 +164,27 @@ another tool, not for skipping frontmatter on new ones.
 **Means:** a site that imports the package — ORS-FAQ, kosha, SamudraManthanam,
 SanskritLexicography, the private Uprava memory site.
 **Not:** a reader of a published site. A consumer is a build, not an audience.
+Nor is it the *reader* in `zettelkastenwiki.read` — that one consumes the built
+site and never imports the generator.
+
+### reader
+**Means:** a program that opens a **built** site through `search.json` —
+`read.open_site(out).search(...)`, `.page(url)`, `.source(url)` — to answer a
+question about it. An agent answering "what does the wiki say about X" is a
+reader.
+**Not:** a consumer (which builds) and not a browser (which renders). A reader
+sees exactly what the site published, including what was left out: an
+`indexable: false` note is invisible to it, and a miss is reported with the
+reason, not as absence.
+**Canonical in:** `zettelkastenwiki/read.py`.
+
+### coverage verdict
+**Means:** what `Site.coverage(query)` returns about a miss — `found`,
+`not_covered` (the body is indexed and nothing matched: the wiki really does not
+cover it), or `no_body_text` (only titles/excerpts are indexed: **cannot tell**).
+**Not:** a score. A verdict of `no_body_text` is not a weaker "no"; it is the
+statement that the index cannot answer, and a grounded reader must not turn it
+into "в вики про X ничего нет".
 
 ### ingest
 **Means:** reading `.md` files from a group's directory at build time, in place,
