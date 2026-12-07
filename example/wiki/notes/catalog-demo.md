@@ -22,8 +22,10 @@ wave B added, and each one shows up somewhere different:
 - `sources` and `verified` render below the body as a **Sources** block. They
   are the machine-checkable record of where a fact came from, which is why they
   are frontmatter and not a footnote.
-- `supersedes` is the trace a correction leaves behind. A note that replaces an
-  earlier one says so, and the earlier one is not silently deleted.
+- `supersedes` is the trace a correction leaves behind: this note was a stub
+  until 2026-12-07, per `[[../guides/writing-notes]]`, and the earlier wording
+  is replaced rather than deleted. The `notes` group is `sourced=True`, so
+  `testing.run_all()` checks that trace and the two fields above.
 
 A note with none of these fields renders exactly as it did before wave B — the
 feature is off by construction, not by a flag.

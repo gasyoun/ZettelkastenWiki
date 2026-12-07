@@ -56,6 +56,7 @@ attached through a hook.
 | Wikilinks | `[[note]]`, `[[note\|label]]`, `[[../group/note]]` — every link resolves or points home |
 | Discovery | `home_style="catalog"` renders one line per note with its `description` — "what this covers and when to read it" — so a generated index reads as a map of the wiki rather than a list of titles |
 | Provenance | `sources` / `verified` / `supersedes` frontmatter rendered as a Sources block: a fact's origin is data, not a sentence someone will rewrite |
+| Truth maintenance | `GroupSpec(sourced=True)` opts a group in: every note there must cite a source, every `CONFLICT:` mark must have two dated sides, and every `supersedes:` must leave a dated "was … until …" trace (ADR-0003) |
 | SEO | canonical, meta description, OG/Twitter cards, `seo_title`/`seo_description` frontmatter |
 | Structured data | per-group JSON-LD (`article` / `faq` / `course` / `webpage`), breadcrumbs, WebSite+SearchAction |
 | i18n | zero hardcoded UI literals — a `Strings` table + pluggable date formatter; per-group `lang` |
@@ -63,7 +64,7 @@ attached through a hook.
 | Search | lazy-loaded client-side index (`search.json`) over titles/aliases/terms |
 | Quizzes | one data-driven engine (`QuizSpec`: router or scored mode) instead of copy-pasted script blocks |
 | Theming | `Hooks`: head extras, body top/bottom, per-note extras, home body, card visuals, shortcuts, mobile CTA, nav, extra CSS |
-| Testing | `zettelkastenwiki.testing.run_all(out, config)` — links resolve, unique descriptions ≤160, single `<h1>`, self-canonical, reciprocal hreflang, JSON-LD parses, sitemap coverage, search index |
+| Testing | `zettelkastenwiki.testing.run_all(out, config)` — links resolve, unique descriptions ≤160, single `<h1>`, self-canonical, reciprocal hreflang, JSON-LD parses, sitemap coverage, search index; plus the three truth-maintenance checks when a group is `sourced` |
 | OG cards | optional `[og]` extra — branded 1200×630 PNGs with a content-addressed render cache |
 
 ## Design decisions (owner rulings D1–D7, 03-07-2026)

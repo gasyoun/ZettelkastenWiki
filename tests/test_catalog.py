@@ -8,7 +8,7 @@ def test_catalog_loads_configured_groups(config):
     notes = load_catalog(config)
     groups = {n.group for n in notes}
     assert groups == {"guides", "faq", "de", "notes"}
-    assert len(notes) == 6
+    assert len(notes) == 7
 
 
 def test_note_urls_derive_from_config(config):

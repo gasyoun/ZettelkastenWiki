@@ -41,9 +41,9 @@ Every field is optional; the third column is what happens when it is absent.
 | `cta_primary`, `cta_secondary` | `Label\|URL` | `SiteConfig.default_cta_primary` / `default_cta_secondary` |
 | `alt_<lang>` | string, slug of the translation | no hreflang pair — and both sides must carry it or the pair is dropped |
 | `description` | string, not length-capped | the catalog line falls back to `seo_description`; `testing.notes_missing_description()` lists the degraded set |
-| `sources` | list of scalar strings, one citation per entry | no Sources block; the note is unsourced, and nothing in the build says otherwise |
-| `verified` | string, ideally `YYYY-MM-DD, how` | no Verified line |
-| `supersedes` | list of scalars (note slugs or a dated "was X until Y") | no Supersedes section — a correction then leaves no trace |
+| `sources` | list of scalar strings, one citation per entry | no Sources block; in a `sourced` group the build fails — elsewhere nothing says the note is unsourced |
+| `verified` | string containing a date, ideally `YYYY-MM-DD, how` | no Verified line; in a `sourced` group an undated value fails |
+| `supersedes` | list of scalars (note slugs) | no Supersedes section; in a `sourced` group a body that narrates a replacement without this field fails, and this field without a dated trace fails too |
 
 **Not frontmatter:** the page language. It comes from `GroupSpec.lang`, falling
 back to `SiteConfig.language`. Writing `lang:` into a note does nothing.
@@ -74,17 +74,51 @@ link invariant but do not create "Referenced by" entries.
 8. the sitemap covers every page;
 9. the search index exists and is well-formed.
 
+And, **only for groups declared `GroupSpec(sourced=True)`**, against the catalog
+rather than the HTML — because that is where the data still is:
+
+10. every note in the group cites at least one source, and a `verified:` value
+    contains a date;
+11. every `CONFLICT:` mark is two-sided, each side dated;
+12. `supersedes:` and a dated "was X until Y" trace imply each other.
+
+A group that does not set `sourced` is checked by 1–9 exactly as before. That
+is the whole opt-in: one flag, no per-note configuration, no change on upgrade.
+
+### The two conflict shapes
+
+```
+CONFLICT: <side A, dated> vs <side B, dated>
+CONFLICT: <side A, dated>; <side B, dated>
+```
+
+```
+CONFLICT:
+- <side A, dated>
+- <side B, dated>
+```
+
+` vs ` and `;` are both accepted inline separators. A side is *dated* when it
+carries a date and something to date — `2024-01-01 vs 2025-01-01` is rejected,
+`42.1m (2025-03-14) vs 41.8m (2026-03-12)` is accepted. A bare year counts: an
+edition is dated by its year, and "Whitney 1889" is a dated side.
+
 ## What no invariant can check
 
-Three rules are authoring discipline, not build checks — see
-[ADR-0002](../docs/adr/0002-provenance-is-frontmatter-not-prose.md) and
-[ADR-0003](../docs/adr/0003-generator-renders-conflicts-never-resolves.md):
+The three truth-maintenance checks verify **shape, not truth**. No code path
+compares a claim against the source it cites, and none should: that judgement
+needs a reader. What remains authoring discipline:
 
-- **Cite, or say you did not.** A fact with no `sources:` entry is marked
-  unsourced; it is not left looking sourced.
-- **A conflict keeps both sides, dated.** `CONFLICT: <A, date> says …; <B, date>
-  says …`. A one-sided conflict is a claim.
-- **A correction keeps its history.** `was X until <date>, per <source>`, plus
-  `supersedes:` when the earlier note still exists.
+- **A citation that supports the sentence.** The build knows a source exists,
+  not that it says this. A citation pointing at the wrong page passes every
+  check and is still a lie.
+- **A conflict that is really a conflict.** Two dated sides can be two
+  misreadings of one document. The build cannot tell a disagreement from a
+  misunderstanding, and it never picks a winner either way (ADR-0003).
+- **A trace that explains the change.** "was 40 until 2026-12-07" satisfies the
+  pattern; whether the reader now understands why is not machine-checkable.
+
+The one thing that *is* enforced: none of these failures can happen silently in
+a `sourced` group. Each leaves a build error naming the note and the line.
 
 _Dr. Mārcis Gasūns_

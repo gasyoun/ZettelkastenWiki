@@ -51,6 +51,12 @@ class GroupSpec:
     #: Nav / home ordering: "title" (default) or "recency" (newest git commit
     #: first — needs ``SiteConfig.git_recency``).
     sort: str = "title"
+    #: Opt into truth maintenance (wave C): every note here must carry at
+    #: least one ``sources:`` entry, every ``CONFLICT:`` mark must be two
+    #: dated sides, and every ``supersedes:`` must have a dated
+    #: "was … until …" trace in the body. Default off, so no existing site
+    #: changes behaviour on upgrade — see :mod:`zettelkastenwiki.testing`.
+    sourced: bool = False
 
 
 @dataclass(frozen=True)

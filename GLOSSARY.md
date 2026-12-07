@@ -100,16 +100,51 @@ fields mean the block is absent — there is no flag.
 **Not:** a citation written in prose. Prose is readable; the block is the
 machine-checkable record.
 
+### CONFLICT: mark
+**Means:** a line of a note body beginning `CONFLICT:`, naming two sides of a
+disagreement, each with its own date. Rendered verbatim; never resolved by the
+generator (ADR-0003). Two shapes are accepted — inline
+(`CONFLICT: <A, dated> vs <B, dated>`, separator ` vs ` or `;`) and block (a
+bare `CONFLICT:` followed by two or more dated list items).
+**Not:** a note-level status, and not a quarantine. A note carrying one is
+published, indexed and linked like any other.
+
+### trace
+**Means:** the sentence a correction leaves behind — `was X until <date>, per
+<source>` — paired with `supersedes:` frontmatter. One without the other is the
+failure `assert_no_silent_supersede` exists to catch.
+**Not:** a changelog line. A trace sits in the note that now holds the value,
+where a reader meeting the new figure also meets the old one.
+
 ---
 
 ## C. Publishing and checking
 
 ### invariant
-**Means:** a check in `zettelkastenwiki/testing.py` that runs against the
-**built output**, not the sources — links resolve, one `<h1>`, self-canonical,
-reciprocal hreflang, JSON-LD parses, sitemap covers pages, search index exists.
+**Means:** a check in `zettelkastenwiki/testing.py` — links resolve, one
+`<h1>`, self-canonical, reciprocal hreflang, JSON-LD parses, sitemap covers
+pages, search index exists. All but three run against the **built output**.
 **Not:** a unit test. Unit tests exercise the package; invariants exercise a
 consumer's site, and consumers import them via `run_all()`.
+
+### truth-maintenance check
+**Means:** the three invariants that read the **catalog** rather than the built
+HTML — `assert_facts_cite_sources`, `assert_conflicts_have_two_sides`,
+`assert_no_silent_supersede`. They check the shape of provenance and of
+disagreement, which frontmatter and body text record and the rendered page
+escapes away.
+**Not:** a fact-checker. Nothing compares a claim against its source. They
+check that a note says where it came from, that a conflict has two dated sides,
+and that a correction leaves a dated trace — whether the source actually says
+what the note claims is still a reader's job.
+
+### sourced group
+**Means:** a `GroupSpec(sourced=True)` group, whose notes are subject to all
+three truth-maintenance checks, so every note in it must cite at least one
+source.
+**Not:** a group that happens to contain notes carrying `sources:`. The flag is
+the promise; one field on one note does not bind its neighbours, and no site
+that leaves the flag alone is checked any differently than before.
 
 ### parity gate
 **Means:** the byte-level golden diff against ORS-FAQ's live output, used while
