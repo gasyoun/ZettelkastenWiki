@@ -118,4 +118,8 @@ CONFIG = SiteConfig(
     ),
     hooks=Hooks(note_extras=_note_extras, home_body=_home_body),
     default_cta_primary=("Read the guides", "/guides/getting-started/"),
+    # The example doubles as the fixture for `zettelkastenwiki.read`: with the
+    # body indexed, a consumer can answer a question the titles do not cover,
+    # and the CI smoke build exercises that path instead of only the cheap one.
+    full_text_search=True,
 )
