@@ -193,6 +193,20 @@ def assert_search_index(output_dir: "Path | str") -> None:
     assert not empty, f"search records without terms: {empty[:10]}"
 
 
+def notes_missing_description(notes: list) -> list:
+    """Notes whose catalog line would fall back to ``seo_description``.
+
+    ADR-0001 keeps the two fields apart: ``description`` answers "what does
+    this cover and when should I read it", while ``seo_description`` is capped
+    at 160 characters and unique site-wide. A catalog line built from the SEO
+    field is therefore *degraded*, not wrong — this returns that set so a
+    consumer can print it, warn on it, or gate on it. It is deliberately not
+    an assertion: a site with no catalog does not need descriptions at all,
+    so it stays out of :func:`run_all`.
+    """
+    return [n for n in notes if not getattr(n, "description", "")]
+
+
 def run_all(output_dir: "Path | str", config: SiteConfig, *, seo: bool = True) -> None:
     """Run every applicable invariant. ``seo=False`` skips the public-SEO
     checks (unique ≤160 descriptions) that don't apply to an internal

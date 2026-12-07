@@ -104,6 +104,7 @@ CONFIG = SiteConfig(
         GroupSpec(name="guides", nav_label="Guides", home_style="cards", jsonld_type="article"),
         GroupSpec(name="faq", nav_label="FAQ", home_style="accordion", jsonld_type="faq"),
         GroupSpec(name="de", nav_label="Deutsch", home_style="list", jsonld_type="article", lang="de"),
+        GroupSpec(name="notes", nav_label="Index", home_style="catalog", jsonld_type="article"),
     ),
     strings=Strings(
         search_placeholder="Search the example…",
