@@ -61,10 +61,11 @@ attached through a hook.
 | Structured data | per-group JSON-LD (`article` / `faq` / `course` / `webpage`), breadcrumbs, WebSite+SearchAction |
 | i18n | zero hardcoded UI literals — a `Strings` table + pluggable date formatter; per-group `lang` |
 | hreflang | reciprocal pairs from `alt_<lang>` frontmatter, x-default on the primary language |
-| Search | lazy-loaded client-side index (`search.json`) over titles/aliases/terms |
+| Search | lazy-loaded client-side index (`search.json`) over titles/aliases/terms; `full_text_search=True` adds cleaned body text, which is what `read.open_site` needs to answer a content question |
 | Quizzes | one data-driven engine (`QuizSpec`: router or scored mode) instead of copy-pasted script blocks |
 | Theming | `Hooks`: head extras, body top/bottom, per-note extras, home body, card visuals, shortcuts, mobile CTA, nav, extra CSS |
 | Testing | `zettelkastenwiki.testing.run_all(out, config)` — links resolve, unique descriptions ≤160, single `<h1>`, self-canonical, reciprocal hreflang, JSON-LD parses, sitemap coverage, search index; plus the three truth-maintenance checks when a group is `sourced` |
+| Reading | `zettelkastenwiki.read.open_site(out, wiki_root=…)` — ranked search over the built index, `coverage()` that distinguishes "not covered" from "index holds titles only", and `source(url)` back to the Markdown, so an agent cites what was published |
 | OG cards | optional `[og]` extra — branded 1200×630 PNGs with a content-addressed render cache |
 
 ## Design decisions (owner rulings D1–D7, 03-07-2026)
