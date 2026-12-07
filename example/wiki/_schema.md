@@ -40,8 +40,10 @@ Every field is optional; the third column is what happens when it is absent.
 | `testimonial` | mapping with `author` **and** `text` | no testimonial; a half-filled block is dropped, never attributed |
 | `cta_primary`, `cta_secondary` | `Label\|URL` | `SiteConfig.default_cta_primary` / `default_cta_secondary` |
 | `alt_<lang>` | string, slug of the translation | no hreflang pair — and both sides must carry it or the pair is dropped |
-| `description` *(proposed)* | string, not length-capped | the catalog line falls back to `seo_description` and is logged as degraded |
-| `sources`, `verified`, `supersedes` *(proposed)* | list of scalars, date, list of scalars | the note is treated as unsourced and must be marked as such in a `sourced` group |
+| `description` | string, not length-capped | the catalog line falls back to `seo_description`; `testing.notes_missing_description()` lists the degraded set |
+| `sources` | list of scalar strings, one citation per entry | no Sources block; the note is unsourced, and nothing in the build says otherwise |
+| `verified` | string, ideally `YYYY-MM-DD, how` | no Verified line |
+| `supersedes` | list of scalars (note slugs or a dated "was X until Y") | no Supersedes section — a correction then leaves no trace |
 
 **Not frontmatter:** the page language. It comes from `GroupSpec.lang`, falling
 back to `SiteConfig.language`. Writing `lang:` into a note does nothing.

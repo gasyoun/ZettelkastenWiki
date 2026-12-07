@@ -44,7 +44,7 @@ publish(config, "out/")
 Notes are Markdown files with YAML frontmatter in group subdirectories
 (`wiki/guides/*.md`, `wiki/faq/*.md`). See
 [example/](https://github.com/gasyoun/ZettelkastenWiki/tree/main/example) for a
-complete site the CI builds and smokes: three home styles, a per-group
+complete site the CI builds and smokes: four home styles, a per-group
 language with a reciprocal hreflang pair, a themed string table and a quiz
 attached through a hook.
 
@@ -54,6 +54,8 @@ attached through a hook.
 |---|---|
 | URLs | folder URLs per note (`/group/slug/`), slug overrides, transliteration table |
 | Wikilinks | `[[note]]`, `[[note\|label]]`, `[[../group/note]]` — every link resolves or points home |
+| Discovery | `home_style="catalog"` renders one line per note with its `description` — "what this covers and when to read it" — so a generated index reads as a map of the wiki rather than a list of titles |
+| Provenance | `sources` / `verified` / `supersedes` frontmatter rendered as a Sources block: a fact's origin is data, not a sentence someone will rewrite |
 | SEO | canonical, meta description, OG/Twitter cards, `seo_title`/`seo_description` frontmatter |
 | Structured data | per-group JSON-LD (`article` / `faq` / `course` / `webpage`), breadcrumbs, WebSite+SearchAction |
 | i18n | zero hardcoded UI literals — a `Strings` table + pluggable date formatter; per-group `lang` |

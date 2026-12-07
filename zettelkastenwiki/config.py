@@ -20,7 +20,9 @@ class GroupSpec:
 
     home_style: how the group's section on the home page renders —
         "cards" (article cards), "accordion" (<details> Q&A), "list"
-        (plain link list) or "hidden" (not on the home page).
+        (plain link list), "catalog" (one line per note with its
+        ``description``, i.e. a generated index) or "hidden" (not on the
+        home page).
     jsonld_type: which schema.org node a note in this group gets —
         "article", "faq", "course" or "webpage".
     lang: per-group language override (e.g. an "en" group on a RU site).
@@ -63,6 +65,9 @@ class Strings:
     updated_label: str = "Updated"
     related_heading: str = "Related pages"
     backlinks_heading: str = "Referenced by"
+    provenance_heading: str = "Sources"
+    verified_label: str = "Verified"
+    supersedes_label: str = "Supersedes"
     cta_heading: str = "Next step"
     read_more: str = "Read more →"
     details_label: str = "More →"

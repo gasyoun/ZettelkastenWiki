@@ -41,6 +41,16 @@ class Note:
     indexable: bool = True
     legacy_source: str = ""
     lang: str = ""
+    #: Optional agent-facing description: what the note covers **and when to
+    #: read it**. Deliberately not ``seo_description`` — that one is capped at
+    #: 160 characters and unique site-wide (docs/adr/0001).
+    description: str = ""
+    #: Provenance (docs/adr/0002): one scalar citation line per entry, a dated
+    #: verification note, and what this note supersedes. Empty means "not
+    #: recorded", never "none".
+    sources: tuple = ()
+    verified: str = ""
+    supersedes: tuple = ()
     #: Last-commit date (``YYYY-MM-DD``) and author, filled when
     #: ``SiteConfig.git_recency`` is on — the recency signal for memory sites.
     git_date: str = ""
@@ -242,6 +252,10 @@ def load_catalog(config: SiteConfig) -> list:
                     track=str(frontmatter.get("track", "")),
                     indexable=bool(frontmatter.get("indexable", True)),
                     legacy_source=str(frontmatter.get("legacy_source", "")),
+                    description=str(frontmatter.get("description", "")).strip(),
+                    sources=tuple(str(v) for v in frontmatter.get("sources", []) or []),
+                    verified=str(frontmatter.get("verified", "")).strip(),
+                    supersedes=tuple(str(v) for v in frontmatter.get("supersedes", []) or []),
                     lang=spec.lang or config.language,
                     git_date=git_date,
                     git_author=git_author,

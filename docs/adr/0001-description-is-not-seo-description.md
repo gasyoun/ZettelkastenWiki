@@ -42,6 +42,14 @@ field produces the generic string the invariant was designed to prevent.
 - A consumer that never sets `description` loses nothing and breaks nothing;
   the degradation is visible in the build log rather than silent.
 
+**Amendment (implementation, 07-12-2026).** "Visible in the build log" is
+implemented as `testing.notes_missing_description(notes)`, which returns the
+degraded set, rather than as a print from `publish()`. The package has no
+logging facility and this repo's diagnostics live in `testing.py`, so a consumer
+calls the helper and decides whether to print, warn or gate on it. Same
+information, and no new side effect in the build path. The helper stays out of
+`run_all()`: a site with no catalog does not need descriptions at all.
+
 ## Alternatives considered
 
 - **Reuse `seo_description`.** Rejected: the 160-character cap is the whole

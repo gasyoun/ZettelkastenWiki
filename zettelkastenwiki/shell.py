@@ -240,6 +240,12 @@ BASE_CSS = """
     .mi-list { list-style: none; margin: 0; padding: 0; }
     .mi-list li { margin: 4px 0; }
     .mi-meta { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
+    .catalog-list { list-style: none; margin: 0; padding: 0; }
+    .catalog-list li { margin: 6px 0; }
+    .catalog-desc { color: var(--muted); font-size: 0.9rem; }
+    .provenance { margin-top: 28px; color: var(--muted); font-size: 0.9rem; }
+    .provenance h2 { font-size: 0.95rem; }
+    .provenance ul { margin: 6px 0 0; padding-left: 18px; }
     .page-meta {
       text-align: right;
       font-size: 0.8rem;

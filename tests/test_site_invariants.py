@@ -35,6 +35,7 @@ def test_home_styles_render(site):
     home = (site / "index.html").read_text(encoding="utf-8")
     assert 'class="article-card"' in home, "cards group"
     assert 'class="faq-item"' in home, "accordion group"
+    assert 'class="catalog-list"' in home, "catalog group"
     assert 'class="hero"' in home, "home_body hook"
 
 

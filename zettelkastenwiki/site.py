@@ -116,6 +116,25 @@ def _home_sections(notes: list, config: SiteConfig) -> str:
                 for note in group_notes_list
             )
             sections.append(f'<section id="{sec_id}"><h2>{html.escape(label)}</h2>{items}</section>')
+        elif style == "catalog":
+            # Generated index: one line per note — title plus the agent-facing
+            # `description` ("what this covers and when to read it"), falling
+            # back to the SEO field when no description was written
+            # (docs/adr/0001). Every group set to "catalog" makes the home page
+            # a whole-wiki index grouped by domain.
+            rows = []
+            for note in group_notes_list:
+                desc = note.description or note.seo_description
+                desc_html = (
+                    f' <span class="catalog-desc">{html.escape(desc)}</span>' if desc else ""
+                )
+                rows.append(
+                    f'<li><a href="{note.url_path}">{html.escape(note.title)}</a>{desc_html}</li>'
+                )
+            sections.append(
+                f'<section id="{sec_id}"><h2>{html.escape(label)}</h2>'
+                f'<ul class="catalog-list">{"".join(rows)}</ul></section>'
+            )
         else:
             links = "\n".join(
                 f'<li><a href="{note.url_path}">{html.escape(note.title)}</a></li>'
@@ -276,6 +295,7 @@ def render_note(
     cta_html = render_cta(note, config)
     related_html = render_related(note, notes, config)
     backlinks_html = render_backlinks(backlinks or [], config)
+    provenance_html = render_provenance(note, config)
 
     nav = None
     if config.hooks.nav_override is not None:
@@ -293,7 +313,7 @@ def render_note(
         title=note.seo_title,
         description=note.seo_description,
         canonical_url=note.canonical_url,
-        body=f"{body}{extras}{cta_html}{related_html}{backlinks_html}",
+        body=f"{body}{provenance_html}{extras}{cta_html}{related_html}{backlinks_html}",
         nav=nav,
         note=note,
         og_image=note.og_image,
@@ -396,6 +416,34 @@ def _compute_backlinks(notes: list, config: SiteConfig) -> dict:
             for m in autolink_re.finditer(src.body):
                 _add(autolink_target(m.group(0), notes))
     return by_rel
+
+
+def render_provenance(note: Note, config: SiteConfig) -> str:
+    """Provenance block: sources, verification date, supersedes (ADR-0002).
+
+    Renders nothing when the note records none of the three, so an existing
+    site's output is unchanged on upgrade — the feature is default-off by
+    construction rather than by a flag.
+    """
+    parts = []
+    if note.sources:
+        items = "".join(f"<li>{html.escape(s)}</li>" for s in note.sources)
+        parts.append(
+            f"<h2>{html.escape(config.strings.provenance_heading)}</h2><ul>{items}</ul>"
+        )
+    if note.verified:
+        parts.append(
+            f'<p class="provenance-verified">{html.escape(config.strings.verified_label)}: '
+            f"{html.escape(note.verified)}</p>"
+        )
+    if note.supersedes:
+        items = "".join(f"<li>{html.escape(s)}</li>" for s in note.supersedes)
+        parts.append(
+            f"<h2>{html.escape(config.strings.supersedes_label)}</h2><ul>{items}</ul>"
+        )
+    if not parts:
+        return ""
+    return f'<section class="provenance">{"".join(parts)}</section>'
 
 
 def render_backlinks(sources: list, config: SiteConfig) -> str:
