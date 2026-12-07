@@ -2,7 +2,7 @@
 
 _Created: 07-12-2026 · Last updated: 07-12-2026_
 
-**Status: proposed (agent draft, 07-12-2026 — awaiting owner verdict).**
+**Status: accepted (MG, 07-12-2026 — implemented by wave B, #25; accepted on owner instruction).**
 
 ## Context
 
