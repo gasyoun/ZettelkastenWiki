@@ -180,6 +180,21 @@ def note_slug(rel_path: str, frontmatter: dict, config: SiteConfig) -> str:
     return slugify(Path(rel_path).stem, config.transliteration)
 
 
+def _as_tuple(value) -> tuple:
+    """A frontmatter list field as a tuple of strings.
+
+    The minimal parser returns a list for ``- `` items and a **string**
+    otherwise, and iterating a string yields characters: ``sources: "10-K"``
+    became ``('1', '0', '-', 'K')`` and ``sources: []`` — the YAML spelling of
+    an empty list — became ``('[', ']')``, i.e. two citations that are not
+    citations. One scalar is one entry; ``[]`` and ``""`` are empty.
+    """
+    if isinstance(value, str):
+        text = value.strip()
+        return () if text in ("", "[]") else (text,)
+    return tuple(str(v) for v in value or [])
+
+
 def load_catalog(config: SiteConfig) -> list:
     root = Path(config.wiki_root)
     notes: list[Note] = []
@@ -245,7 +260,7 @@ def load_catalog(config: SiteConfig) -> list:
                     or config.default_cta_primary,
                     cta_secondary=split_cta(str(frontmatter.get("cta_secondary", "")))
                     or config.default_cta_secondary,
-                    aliases=tuple(str(v) for v in frontmatter.get("aliases", []) or []),
+                    aliases=_as_tuple(frontmatter.get("aliases")),
                     section=str(frontmatter.get("section", "")),
                     source_type=str(frontmatter.get("source_type", "")),
                     teacher=str(frontmatter.get("teacher", "")),
@@ -253,9 +268,9 @@ def load_catalog(config: SiteConfig) -> list:
                     indexable=bool(frontmatter.get("indexable", True)),
                     legacy_source=str(frontmatter.get("legacy_source", "")),
                     description=str(frontmatter.get("description", "")).strip(),
-                    sources=tuple(str(v) for v in frontmatter.get("sources", []) or []),
+                    sources=_as_tuple(frontmatter.get("sources")),
                     verified=str(frontmatter.get("verified", "")).strip(),
-                    supersedes=tuple(str(v) for v in frontmatter.get("supersedes", []) or []),
+                    supersedes=_as_tuple(frontmatter.get("supersedes")),
                     lang=spec.lang or config.language,
                     git_date=git_date,
                     git_author=git_author,

@@ -80,6 +80,26 @@ def test_blank_citation_is_not_a_citation(tmp_path):
         testing.assert_facts_cite_sources(load_catalog(cfg), cfg)
 
 
+def test_empty_flow_sequence_is_not_a_citation(tmp_path):
+    """`sources: []` is the YAML spelling of "no sources" — the minimal parser
+    used to read it as the two characters `[` and `]`, i.e. two citations."""
+    cfg = _config(tmp_path)
+    _note(cfg.wiki_root, "notes", "a", "title: A\nseo_description: S.\nsources: []", "# A\n")
+    notes = load_catalog(cfg)
+    assert notes[0].sources == ()
+    with pytest.raises(AssertionError, match="no sources"):
+        testing.assert_facts_cite_sources(notes, cfg)
+
+
+def test_a_scalar_source_is_one_citation_not_four_characters(tmp_path):
+    cfg = _config(tmp_path)
+    fm = 'title: A\nseo_description: S.\nsources: "10-K 2024 (read 2026-12-07)"'
+    _note(cfg.wiki_root, "notes", "a", fm, "# A\n")
+    notes = load_catalog(cfg)
+    assert notes[0].sources == ("10-K 2024 (read 2026-12-07)",)
+    testing.assert_facts_cite_sources(notes, cfg)
+
+
 def test_undated_verification_fails(tmp_path):
     cfg = _config(tmp_path)
     fm = CITED + "\nverified: checked by hand"
