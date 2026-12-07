@@ -1,0 +1,153 @@
+# GLOSSARY — canonical vocabulary for `zettelkastenwiki`
+
+_Created: 07-12-2026 · Last updated: 07-12-2026_
+
+**This file holds definitions, not facts.** Where the code, `CLAUDE.md` or a test
+already defines a term, that definition stands and the entry here points at it.
+The glossary aggregates; it does not supersede. An entry is added when a word is
+used in two senses in the same conversation — not to restate the README.
+
+**How to read an entry.** `Means:` the working definition. `Not:` the confusion
+to avoid. `Canonical in:` the file that is authoritative if this page and the
+code ever disagree. Terms are grouped by concern, not alphabetically.
+
+---
+
+## A. The note and where it lives
+
+### note
+**Means:** one Markdown file with YAML frontmatter, loaded by `load_catalog()`
+into a `Note` and published as one page.
+**Not:** a rendered page. A note is the input; the page is the output. One note
+can produce a page plus entries in `search.json`, the sitemap and the JSON-LD
+graph.
+**Canonical in:** `zettelkastenwiki/catalog.py` (`Note`).
+
+### group
+**Means:** a `GroupSpec` — at once a directory, a nav section, a URL prefix, a
+JSON-LD type and a home-page block.
+**Not:** a folder. A group's files may live anywhere via `source_dir`, and two
+groups may share one directory with different patterns.
+**Canonical in:** `zettelkastenwiki/config.py` (`GroupSpec`).
+
+### wiki_root
+**Means:** the single directory a `SiteConfig` points at; every group directory
+is resolved relative to it.
+**Not:** the repo root. In this repository `example/wiki/` is a wiki root; the
+package itself has none.
+**Canonical in:** `zettelkastenwiki/catalog.py:load_catalog`.
+
+### source_dir
+**Means:** an optional per-group override of where that group's `.md` files
+physically sit, relative to `wiki_root`; empty means "use the group name".
+**Not:** a copy step. Ingest reads in place; nothing is moved or duplicated.
+**Canonical in:** `GroupSpec.source_dir`, `catalog.py`.
+
+### rel_path
+**Means:** the group-scoped identity of a note (`<group>/<path inside group>`),
+used for wikilink resolution, backlinks and slug derivation.
+**Not:** the filesystem path. Two notes in different source trees can share a
+`rel_path` shape but never a `rel_path`, because the group prefix differs.
+**Canonical in:** `catalog.py` (`Note.rel_path`).
+
+### slug
+**Means:** the URL segment, resolved in this order: frontmatter `slug` →
+`SiteConfig.slug_overrides` → transliteration of the filename stem. Collisions
+get a numeric suffix rather than overwriting.
+**Not:** the title, and not necessarily the filename.
+**Canonical in:** `catalog.py:note_slug`.
+
+---
+
+## B. Links and discovery
+
+### wikilink
+**Means:** `[[target]]`, `[[target|label]]` or `[[../group/target]]` inside a
+body, resolved against the catalog at build time.
+**Not:** a Markdown link. Markdown links are resolved by the link invariant but
+are not part of the wikilink graph; only wikilinks feed the backlink index.
+**Canonical in:** `zettelkastenwiki/markdown.py`.
+
+### backlink
+**Means:** a reverse edge, rendered per note as "Referenced by", derived from
+the link graph at build time.
+**Not:** an authored list. Nothing in frontmatter can declare a backlink; if
+the link disappears, so does the entry.
+
+### alias
+**Means:** an alternative name in frontmatter `aliases:`, indexed for search and
+link resolution so an old term still finds the note.
+**Not:** a redirect. Aliases do not create URLs.
+
+### catalog line (proposed)
+**Means:** one line per note in a generated index page — `[[slug]] — one
+sentence on what the note covers` — grouped by group, built from the catalog.
+**Not:** the status home (`status_home`), which buckets by workflow state, and
+not the nav, which lists groups rather than notes.
+**Status:** proposed, [ADR-0001](docs/adr/0001-description-is-not-seo-description.md).
+
+### description (proposed)
+**Means:** an optional frontmatter field saying what a note covers **and when to
+read it** — written for a reader deciding whether to open the file.
+**Not:** `seo_description`. That one is capped at 160 characters, must be unique
+site-wide and exists for a search result. See [ADR-0001](docs/adr/0001-description-is-not-seo-description.md).
+**Status:** proposed, not yet read by the loader.
+
+---
+
+## C. Publishing and checking
+
+### invariant
+**Means:** a check in `zettelkastenwiki/testing.py` that runs against the
+**built output**, not the sources — links resolve, one `<h1>`, self-canonical,
+reciprocal hreflang, JSON-LD parses, sitemap covers pages, search index exists.
+**Not:** a unit test. Unit tests exercise the package; invariants exercise a
+consumer's site, and consumers import them via `run_all()`.
+
+### parity gate
+**Means:** the byte-level golden diff against ORS-FAQ's live output, used while
+the generator was extracted; it is why CSS class names and renderer output are a
+compatibility surface.
+**Not:** a general regression policy. It governed the migration and it still
+explains why additive-only is the rule in `shell.py`.
+
+### defaults layer
+**Means:** the v0.2.0 opt-in (`title_from_h1`, `source_filter`, `<h1>`
+injection) that lets frontmatter-less Markdown already sitting in a repo publish
+with zero per-file edits.
+**Not:** a fallback for badly written notes. It exists for docs written for
+another tool, not for skipping frontmatter on new ones.
+
+### consumer
+**Means:** a site that imports the package — ORS-FAQ, kosha, SamudraManthanam,
+SanskritLexicography, the private Uprava memory site.
+**Not:** a reader of a published site. A consumer is a build, not an audience.
+
+### ingest
+**Means:** reading `.md` files from a group's directory at build time, in place,
+without copying them into the site tree.
+**Not:** an import that rewrites notes. Ingest never modifies its sources.
+
+---
+
+## D. Two words this estate overloads
+
+### hook
+**Means:** a callable on `Hooks` — `head_extra`, `body_top`, `note_extras`,
+`home_body`, `card_visual` and friends — that injects markup into the shell.
+**Not:** a git hook and not an agent hook. This repo also has `.githooks/`
+(secret gate) and agent harness hooks elsewhere in the estate; in the package,
+"hook" means `Hooks` and nothing else.
+**Canonical in:** `zettelkastenwiki/config.py` (`Hooks`).
+
+### memory site
+**Means:** the v0.3.0–v0.6.0 use case — multi-root ingest of a commit-heavy
+repo's own memory files (handoffs, `.ai_state.md`, roadmaps) into a searchable,
+recency-ordered, backlinked site.
+**Not:** a Zettelkasten. Atomic linked notes are the other use case; a memory
+site is a chronologically weighted archive, and the two should not be merged
+into one group taxonomy without saying so.
+
+---
+
+_Dr. Mārcis Gasūns_
