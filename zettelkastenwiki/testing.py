@@ -11,6 +11,14 @@ built site:
 
 Each ``assert_*`` raises ``AssertionError`` with a list of offending pages;
 ``run_all`` runs every applicable invariant.
+
+Two of them take a **catalog** rather than a built site: the truth-maintenance
+checks (:func:`assert_facts_cite_sources`,
+:func:`assert_conflicts_have_two_sides`, :func:`assert_no_silent_supersede`)
+read frontmatter and body text, which is where the data lives — the built HTML
+has already escaped and reflowed it. They apply only to groups that opted in
+with ``GroupSpec(sourced=True)``, so a site that does not set the flag is
+checked exactly as before.
 """
 
 from __future__ import annotations
@@ -19,6 +27,7 @@ import json
 import re
 from pathlib import Path
 
+from .catalog import load_catalog
 from .config import SiteConfig
 
 _LINK_RE = re.compile(r'href="([^"]+)"')
@@ -28,6 +37,30 @@ _CANON_RE = re.compile(r'<link rel="canonical" href="([^"]+)"')
 _H1_RE = re.compile(r"<h1\b")
 _LDJSON_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)
 _HREFLANG_RE = re.compile(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"')
+
+#: A conflict mark (ADR-0003): ``CONFLICT:`` at the start of a line, optionally
+#: behind a list bullet or a blockquote marker.
+_CONFLICT_RE = re.compile(r"^[ \t]*(?:[-*+][ \t]+|>[ \t]*)?CONFLICT:[ \t]*(.*)$", re.MULTILINE)
+#: Separators that can split a one-line conflict into its two sides. The schema
+#: documents `` vs `` and ``;``; the others are tolerated spellings.
+_SIDE_SEPARATORS = (" vs. ", " vs ", " | ", "; ")
+#: A date precise enough to date a claim: ISO, day-first (the estate's
+#: ``07-12-2026`` house style), dotted, or a bare year (editions are dated by
+#: year — "Whitney 1889" is a dated side).
+_DATE_RE = re.compile(
+    r"\b(?:\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4}|\d{4}-\d{2}|\d{2}\.\d{2}\.\d{4}|\d{4})\b"
+)
+#: The dated trace a correction leaves (ADR-0002): "was X until Y". Spans a
+#: line break (prose wraps) but never a sentence break before "until" — that
+#: would be another claim. A sentence break is a full stop *followed by space*,
+#: not a bare period: "was 40.0m until" must not be read as two sentences.
+#: The trailing window is where the date lives ("until 2026-12-07"), and is
+#: generous on purpose — a false pass here costs less than failing an author
+#: who wrote the trace correctly.
+_TRACE_RE = re.compile(r"\bwas\b(?:(?!\.\s)[\s\S]){0,240}?\buntil\b[\s\S]{0,80}", re.IGNORECASE)
+#: A letter run long enough to be a claim rather than a bare date. One letter
+#: is enough: "42.1m (2025-03-14)" says something, "2025-03-14" alone does not.
+_WORD_RE = re.compile(r"[^\W\d_]")
 
 
 def content_pages(output_dir: "Path | str") -> list:
@@ -207,11 +240,161 @@ def notes_missing_description(notes: list) -> list:
     return [n for n in notes if not getattr(n, "description", "")]
 
 
-def run_all(output_dir: "Path | str", config: SiteConfig, *, seo: bool = True) -> None:
+def sourced_notes(notes: list, config: SiteConfig) -> list:
+    """The notes a truth-maintenance check applies to: those in a group that
+    opted in with ``GroupSpec(sourced=True)``.
+
+    One predicate for all three checks on purpose — a group declares the
+    standard, and nothing else does. A note that happens to carry ``sources:``
+    in a group that never opted in is left alone, because a single field is
+    not a promise that every other note in the group makes the same one.
+    """
+    opted_in = {spec.name for spec in config.groups if spec.sourced}
+    return [note for note in notes if note.group in opted_in]
+
+
+def _conflict_marks(body: str) -> list:
+    """``(line_number, inline_text, block_sides)`` for every ``CONFLICT:`` mark.
+
+    Two shapes are recognised, both natural Markdown:
+
+        CONFLICT: <side A, dated> vs <side B, dated>
+
+        CONFLICT:
+        - <side A, dated>
+        - <side B, dated>
+
+    For the inline form ``block_sides`` is ``None`` and the text still has to be
+    split on a separator; for the block form each following non-blank line is
+    already one side, so it is returned as a list and never re-split — a
+    semicolon inside a side cannot then invent a third one.
+    """
+    lines = body.splitlines()
+    marks = []
+    for idx, line in enumerate(lines):
+        match = _CONFLICT_RE.match(line)
+        if not match:
+            continue
+        inline = match.group(1).strip()
+        if inline:
+            marks.append((idx + 1, inline, None))
+            continue
+        block = []
+        for follow in lines[idx + 1:]:
+            if not follow.strip():
+                break
+            block.append(re.sub(r"^[-*+>][ \t]*", "", follow.strip()))
+        marks.append((idx + 1, "", block))
+    return marks
+
+
+def _dated_side(part: str) -> bool:
+    """A side is dated when it carries a date *and* something to date."""
+    if not _DATE_RE.search(part):
+        return False
+    return bool(_WORD_RE.search(_DATE_RE.sub(" ", part)))
+
+
+def _sides(text: str) -> list:
+    """Split a conflict mark into its dated sides, or ``[]`` when one-sided.
+
+    Tries each documented separator and accepts the first that yields at least
+    two non-empty parts which are *all* dated. Trying several is not
+    leniency — it is what keeps a semicolon inside one side's prose from
+    silently redefining where the sides begin.
+    """
+    for separator in _SIDE_SEPARATORS:
+        parts = [p.strip(" .,;|") for p in text.split(separator)]
+        parts = [p for p in parts if p]
+        if len(parts) >= 2 and all(_dated_side(p) for p in parts):
+            return parts
+    return []
+
+
+def assert_facts_cite_sources(notes: list, config: SiteConfig) -> None:
+    """Every note in a sourced group cites at least one source, and a
+    ``verified:`` note says *when* it was verified.
+
+    ADR-0002: provenance is frontmatter, not prose. A blank citation is the
+    same failure as no citation — it looks like a source and carries nothing —
+    and an undated verification cannot be compared against the source's own
+    date, which is the only thing that makes it checkable later.
+    """
+    problems = []
+    for note in sourced_notes(notes, config):
+        if not [s for s in note.sources if str(s).strip()]:
+            problems.append(f"{note.rel_path}: no sources: entry")
+        if note.verified and not _DATE_RE.search(note.verified):
+            problems.append(f"{note.rel_path}: verified: is undated ({note.verified!r})")
+    assert not problems, f"unsourced notes: {problems[:20]}"
+
+
+def assert_conflicts_have_two_sides(notes: list, config: SiteConfig) -> None:
+    """Every ``CONFLICT:`` mark names two sides, each dated (ADR-0003).
+
+    A one-sided "conflict" is a claim wearing the costume: it borrows the
+    authority of a disagreement while asserting a single position. The check
+    is shape only — it never compares the sides, and a note whose sides
+    disagree is in the correct state, not a failing one.
+    """
+    problems = []
+    for note in sourced_notes(notes, config):
+        for line_no, inline, block in _conflict_marks(note.body):
+            if block is None:
+                two_sided = bool(_sides(inline))
+            else:
+                two_sided = len(block) >= 2 and all(_dated_side(s) for s in block)
+            if not two_sided:
+                problems.append(f"{note.rel_path}:{line_no}: CONFLICT: is not two dated sides")
+    assert not problems, f"one-sided conflicts: {problems[:20]}"
+
+
+def assert_no_silent_supersede(notes: list, config: SiteConfig) -> None:
+    """``supersedes:`` and a dated "was X until Y" trace imply each other.
+
+    Both directions are the same failure. Frontmatter with no trace records a
+    replacement without saying what was replaced, so a reader cannot check it.
+    A trace with no frontmatter narrates the replacement in prose only, where
+    no query can find it — and where the earlier value quietly stops existing.
+    The trigger and the evidence are deliberately the same pattern, so there is
+    no word list to guess at and no way to satisfy one half with boilerplate.
+    """
+    problems = []
+    for note in sourced_notes(notes, config):
+        trace = _TRACE_RE.search(note.body)
+        dated = bool(trace and _DATE_RE.search(trace.group(0)))
+        if note.supersedes and not dated:
+            problems.append(
+                f"{note.rel_path}: supersedes {list(note.supersedes)} "
+                "with no dated 'was ... until ...' trace"
+            )
+        elif trace and not note.supersedes:
+            line_no = note.body[: trace.start()].count("\n") + 1
+            problems.append(
+                f"{note.rel_path}:{line_no}: narrates a replacement "
+                "but records no supersedes:"
+            )
+    assert not problems, f"silent supersedes: {problems[:20]}"
+
+
+def run_all(
+    output_dir: "Path | str",
+    config: SiteConfig,
+    *,
+    seo: bool = True,
+    catalog: "list | None" = None,
+) -> None:
     """Run every applicable invariant. ``seo=False`` skips the public-SEO
     checks (unique ≤160 descriptions) that don't apply to an internal
     AI-memory site — structural invariants (links, single `<h1>`, canonical,
-    hreflang, JSON-LD, sitemap, search) still run."""
+    hreflang, JSON-LD, sitemap, search) still run.
+
+    The truth-maintenance checks run when at least one group is
+    ``sourced=True``. The catalog is then read from ``config.wiki_root`` unless
+    ``catalog`` is passed — pass it when the notes do not exist on disk (an
+    in-memory build) to avoid a second read. A site with no sourced group is
+    untouched by all three, and no catalog is loaded for it.
+    """
     assert_internal_links_resolve(output_dir, config)
     if config.og_images:
         assert_og_images_resolve(output_dir, config)
@@ -223,3 +406,8 @@ def run_all(output_dir: "Path | str", config: SiteConfig, *, seo: bool = True) -
     assert_jsonld_parses(output_dir)
     assert_sitemap_covers_pages(output_dir, config)
     assert_search_index(output_dir)
+    if any(spec.sourced for spec in config.groups):
+        notes = catalog if catalog is not None else load_catalog(config)
+        assert_facts_cite_sources(notes, config)
+        assert_conflicts_have_two_sides(notes, config)
+        assert_no_silent_supersede(notes, config)
