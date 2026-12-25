@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "generated_utc": "2026-12-25T13:37Z",
+  "verdict": "tests",
+  "tests": {
+    "tests/test_agent_metadata.py": "unreviewed",
+    "tests/test_autolink.py": "unreviewed",
+    "tests/test_catalog.py": "unreviewed",
+    "tests/test_changelog_queue.py": "unreviewed",
+    "tests/test_defaults_layer.py": "unreviewed",
+    "tests/test_markdown.py": "unreviewed",
+    "tests/test_memory_features.py": "unreviewed",
+    "tests/test_og.py": "unreviewed",
+    "tests/test_publish_safety.py": "unreviewed",
+    "tests/test_quiz.py": "unreviewed",
+    "tests/test_read_site.py": "unreviewed",
+    "tests/test_recency_backlinks.py": "unreviewed",
+    "tests/test_repo_invariants.py": "unreviewed",
+    "tests/test_site_invariants.py": "unreviewed",
+    "tests/test_status_home.py": "unreviewed",
+    "tests/test_truth_maintenance.py": "unreviewed",
+    "tests/test_version_consistency.py": "unreviewed",
+    "tests/test_write_text_lf_determinism.py": "unreviewed",
+    "tools/test_manifest_gate.py": "unreviewed"
+  }
+}
